@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>Bahasa Perintah Robot - Compiler Edition</title>
+    <style>
+        :root {
+            --neon-blue: #00f2ff; --neon-red: #ff0055; --neon-green: #00ff88;
+            --bg-dark: #05070a; --panel: #0d1117; --border: #30363d;
+            --text-main: #c9d1d9;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Fira Code', 'Courier New', monospace; }
+        
+        body { 
+            background: var(--bg-dark); 
+            color: var(--text-main); 
+            height: 100vh; 
+            overflow: hidden; 
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* --- PAGE MANAGEMENT --- */
+        .page {
+            display: none;
+            width: 100%;
+            height: 100%;
+            animation: fadeIn 0.5s ease;
+            position: absolute;
+            top: 0;
+            left: 0;
+        }
+        
+        .page.active {
+            display: flex;
+            z-index: 10;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.98); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        /* --- COMMON BUTTONS --- */
+        .btn-action {
+            padding: 12px 30px;
+            font-size: 1rem;
+            background: transparent;
+            border: 2px solid var(--neon-green);
+            color: var(--neon-green);
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: bold;
+            margin: 10px;
+        }
+        .btn-action:hover {
+            background: var(--neon-green);
+            color: #000;
+            box-shadow: 0 0 20px var(--neon-green);
+        }
+
+        .btn-back {
+            background: #21262d;
+            color: var(--neon-red);
+            border: 1px solid var(--neon-red);
+            padding: 8px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.2s;
+        }
+        .btn-back:hover { background: var(--neon-red); color: #fff; }
+
+        /* --- PAGE 1: INTRO --- */
+        #intro-page {
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: radial-gradient(circle at center, #161b22 0%, #05070a 100%);
+            text-align: center;
+            padding: 20px;
+            z-index: 20;
+        }
+
+        .intro-title {
+            font-size: 3rem;
+            color: var(--neon-blue);
+            text-shadow: 0 0 20px var(--neon-blue);
+            margin-bottom: 40px;
+            letter-spacing: 2px;
+        }
+
+        .student-info {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 30px 50px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            margin-bottom: 50px;
+            box-shadow: 0 0 15px rgba(0, 0, 0, 0.5);
+        }
+
+        .student-name {
+            font-size: 1.5rem;
+            color: #fff;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .student-class {
+            font-size: 1.2rem;
+            color: var(--neon-green);
+            font-weight: bold;
+        }
+
+        /* --- PAGE 2: SIMULATOR --- */
+        #sim-page {
+            flex-direction: column;
+            padding: 10px;
+            gap: 10px;
+            z-index: 15;
+        }
+
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 20px;
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+        }
+
+        .main-grid {
+            display: grid;
+            /* Perubahan Layout: Panel Kontrol Manual Dihapus, Tengah diperlebar */
+            grid-template-columns: 300px 1fr 320px;
+            gap: 10px;
+            flex: 1;
+            min-height: 0;
+        }
+
+        .panel {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .panel-header {
+            background: #161b22;
+            padding: 10px 15px;
+            font-size: 12px;
+            color: var(--neon-blue);
+            border-bottom: 1px solid var(--border);
+            font-weight: bold;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        textarea {
+            flex: 1;
+            background: #0d1117;
+            color: var(--neon-green);
+            border: none;
+            padding: 15px;
+            font-size: 13px;
+            resize: none;
+            outline: none;
+            line-height: 1.5;
+            font-family: 'Fira Code', monospace;
+        }
+
+        .btn-run {
+            background: var(--neon-green);
+            color: #000;
+            padding: 15px; /* Sedikit lebih besar untuk penekanan */
+            border: none;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.2s;
+            text-align: center;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .btn-run:hover { filter: brightness(1.2); box-shadow: 0 0 15px var(--neon-green); }
+
+        #sim-container {
+            grid-column: 2 / 3;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        #sim-area {
+            flex: 1;
+            position: relative;
+            background: #000;
+            border-bottom: 2px solid var(--border);
+            overflow: hidden;
+        }
+
+        canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        #tree-area {
+            height: 180px; /* Sedikit lebih tinggi untuk parse tree */
+            padding: 15px;
+            overflow-y: auto;
+            font-size: 12px;
+            background: #010409;
+        }
+
+        .doc-list {
+            padding: 15px;
+            font-size: 11px;
+            overflow-y: auto;
+            flex: 1;
+            line-height: 1.6;
+        }
+        .doc-item {
+            margin-bottom: 10px;
+            padding: 8px;
+            background: rgba(255,255,255,0.02);
+            border-radius: 4px;
+            border-left: 3px solid var(--neon-blue);
+        }
+        
+        /* --- PARSE TREE STYLES --- */
+        .tree-node { margin-left: 15px; border-left: 1px dashed #444; padding-left: 10px; margin-top: 3px; }
+        .nt { color: #8b949e; } /* Non-terminal */
+        .t { color: var(--neon-blue); font-weight: bold; } /* Terminal */
+        .error { color: var(--neon-red); font-weight: bold; background: rgba(255,0,0,0.1); padding: 5px; border-radius: 3px; margin-top: 5px; }
+
+    </style>
+</head>
+<body>
+
+    <div id="intro-page" class="page active">
+        <h1 class="intro-title">BAHASA PERINTAH ROBOT</h1>
+        
+        <div class="student-info">
+            <div class="student-name">Kembuan, Fledio Jonathan</div>
+            <div class="student-class">Tugas Automata Pararel A</div>
+        </div>
+
+        <button class="btn-action" onclick="switchPage('sim-page')">▶ START SYSTEM</button>
+    </div>
+
+    <div id="sim-page" class="page">
+        <div class="top-bar">
+            <div style="color: var(--neon-blue); font-weight: bold;">[ COMPILER ILLUSTRATOR v10.0 ]</div>
+            <button class="btn-back" onclick="switchPage('intro-page')">◄ BACK TO INTRO</button>
+        </div>
+
+        <div class="main-grid">
+            <div class="panel">
+                <div class="panel-header">
+                    <span>COMMAND_EDITOR.SYS</span>
+                    <span style="color:#555; font-size:10px;">Syntax: CFG_v1</span>
+                </div>
+                <textarea id="codeInput" spellcheck="false"># TIPS: Setiap instruksi wajib ';'
+# 'pilih semua' untuk gerak pararel
+
+pilih biru ;
+maju 100 ;
+belok_kanan ;
+maju 50 ;
+
+pilih merah ;
+maju 100 ;
+belok_kiri ;
+maju 50 ;</textarea>
+                <div style="padding: 5px 15px; font-size: 10px; color: #555;">⌨️ Enter: New Line | Button: Run</div>
+                <button class="btn-run" onclick="startSequence()">▶ COMPILE & RUN SYSTEM</button>
+            </div>
+
+            <div class="panel" id="sim-container">
+                <div class="panel-header">SIMULATION AREA</div>
+                <div id="sim-area">
+                    <canvas id="robotCanvas"></canvas>
+                </div>
+                <div id="tree-area">
+                    <div style="color: #555;"><i>Menunggu eksekusi program...</i></div>
+                </div>
+            </div>
+
+            <div class="panel">
+                <div class="panel-header">CFG_GRAMMAR_LIBRARY</div>
+                <div class="doc-list">
+                    <div class="doc-item"><b>&lt;program&gt;</b> ::= &lt;instruksi&gt; { &lt;instruksi&gt; }</div>
+                    <div class="doc-item"><b>&lt;stmt&gt;</b> ::= pilih &lt;target&gt; ;</div>
+                    <div class="doc-item"><b>&lt;stmt&gt;</b> ::= &lt;aksi&gt; angka ;</div>
+                    <div class="doc-item"><b>&lt;target&gt;</b> ::= biru | merah | semua</div>
+                    <div class="doc-item"><b>&lt;aksi&gt;</b> ::= maju | mundur | belok_kanan | belok_kiri</div>
+                    <hr style="border:0; border-top:1px solid #333; margin:10px 0;">
+                    <div style="color:var(--neon-green); font-size:10px;">
+                        CONTOH:<br>
+                        pilih biru ;<br>
+                        maju 100 ;<br>
+                        belok_kanan ;
+                    </div>
+                </div>
+            </div>
+        </div>
+        </div>
+
+<script>
+    // --- GLOBAL STATE ---
+    let currentPage = 'intro-page';
+    let animationFrameId;
+
+    // --- PAGE NAVIGATION ---
+    function switchPage(pageId) {
+        document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+        document.getElementById(pageId).classList.add('active');
+        currentPage = pageId;
+        
+        if(pageId === 'sim-page') {
+            setTimeout(initSim, 100);
+        }
+    }
+
+    // --- SIMULATOR LOGIC ---
+    const simCanvas = document.getElementById('robotCanvas');
+    const simCtx = simCanvas.getContext('2d');
+    const treeArea = document.getElementById('tree-area');
+    const input = document.getElementById('codeInput');
+
+    let currentManualTarget = 'biru'; // Default internal
+    
+    let simBots = {
+        biru: { x: 200, y: 250, angle: 0, color: "#00f2ff", active: false, swing: 0, isWalking: false },
+        merah: { x: 600, y: 250, angle: 180, color: "#ff0055", active: false, swing: 0, isWalking: false }
+    };
+
+    function initSim() {
+        const simArea = document.getElementById('sim-area');
+        simCanvas.width = simArea.clientWidth;
+        simCanvas.height = simArea.clientHeight;
+        
+        if(animationFrameId) cancelAnimationFrame(animationFrameId);
+        animateSim();
+    }
+
+    function drawSimStickman(bot) {
+        if(!simCtx) return;
+        simCtx.save();
+        simCtx.translate(bot.x, bot.y);
+        simCtx.rotate(bot.angle * Math.PI / 180);
+        
+        if (bot.angle > 90 && bot.angle < 270) {
+            simCtx.scale(1, -1);
+        }
+
+        simCtx.strokeStyle = bot.color; 
+        simCtx.lineWidth = 4;
+        simCtx.shadowBlur = 10; 
+        simCtx.shadowColor = bot.color;
+
+        const s = bot.isWalking ? Math.sin(bot.swing) * 15 : 0;
+
+        // Menggambar Stickman Tegak
+        // Kepala
+        simCtx.beginPath(); simCtx.arc(0, -30, 9, 0, Math.PI*2); simCtx.stroke(); 
+        // Badan
+        simCtx.beginPath(); simCtx.moveTo(0, -21); simCtx.lineTo(0, 10); simCtx.stroke(); 
+        // Tangan
+        simCtx.beginPath(); simCtx.moveTo(0, -12); simCtx.lineTo(s, 5); 
+        simCtx.moveTo(0, -12); simCtx.lineTo(-s, 5); simCtx.stroke();
+        // Kaki
+        simCtx.beginPath(); simCtx.moveTo(0, 10); simCtx.lineTo(s, 30); 
+        simCtx.moveTo(0, 10); simCtx.lineTo(-s, 30); simCtx.stroke();
+        
+        // Mata (Indikator arah hadap)
+        simCtx.fillStyle = "#fff"; 
+        simCtx.beginPath(); 
+        simCtx.arc(6, -30, 2, 0, Math.PI*2); 
+        simCtx.fill(); 
+        
+        // Indikator Aktif
+        if(bot.active) {
+            simCtx.setLineDash([3, 3]); 
+            simCtx.strokeStyle = "rgba(255,255,255,0.3)";
+            simCtx.beginPath(); simCtx.arc(0, 0, 45, 0, Math.PI*2); simCtx.stroke();
+        }
+        simCtx.restore();
+    }
+
+    function animateSim() {
+        if(currentPage !== 'sim-page' || !simCtx) return;
+        simCtx.fillStyle = "#010409"; 
+        simCtx.fillRect(0, 0, simCanvas.width, simCanvas.height);
+        
+        drawSimStickman(simBots.biru);
+        drawSimStickman(simBots.merah);
+
+        for(let b in simBots) { 
+            if(simBots[b].isWalking) simBots[b].swing += 0.2; 
+        }
+        
+        animationFrameId = requestAnimationFrame(animateSim);
+    }
+
+    function resetRobots() {
+        simBots.biru = { x: 200, y: 250, angle: 0, color: "#00f2ff", active: false, swing: 0, isWalking: false };
+        simBots.merah = { x: 600, y: 250, angle: 180, color: "#ff0055", active: false, swing: 0, isWalking: false };
+    }
+
+    // --- COMPILER CORE (LEXER & PARSER INTEGRATED) ---
+
+    async function startSequence() {
+        if(currentPage !== 'sim-page') return;
+        
+        treeArea.innerHTML = "<b>[1] Starting Lexical Analysis...</b><br>";
+        resetRobots();
+        
+        const lines = input.value.split('\n');
+        let currentTarget = null; // semantic check
+        let instructions = [];
+
+        try {
+            // TAHAP 1: PARSING (Syntax & Semantics)
+            for(let i=0; i < lines.length; i++) {
+                let lineText = lines[i].trim();
+                if(!lineText || lineText.startsWith('#')) continue; // Skip comments/empty
+
+                // SYNTAX CHECK: Harus diakhiri ';'
+                if(!lineText.endsWith(';')) {
+                    throw `Syntax Error: Missing ';' at line ${i+1}`;
+                }
+
+                // TOKENIZING sederhana (split by space)
+                let tokens = lineText.replace(';', '').trim().split(/\s+/);
+                let cmd = tokens[0];
+
+                // Membuat Node Visual untuk Tree
+                let stmtNode = document.createElement('div');
+                stmtNode.className = 'tree-node';
+                stmtNode.innerHTML = `<span class="nt">&lt;stmt&gt;</span> at line ${i+1}`;
+                
+                if(cmd === 'pilih') {
+                    // Grammar: pilih <target> ;
+                    let targetVal = tokens[1];
+                    if(!['biru', 'merah', 'semua'].includes(targetVal)) throw `Semantic Error: Target '${targetVal}' tidak valid pada baris ${i+1}.`;
+                    
+                    stmtNode.innerHTML += `
+                        <div class='tree-node'><b>KEYWORD:</b> <span class='t'>pilih</span></div>
+                        <div class='tree-node'><b>TARGET:</b> <span class='t'>${targetVal}</span></div>
+                    `;
+                    instructions.push({type: 'pilih', val: targetVal, node: stmtNode});
+                } 
+                else if(['maju', 'mundur', 'belok_kanan', 'belok_kiri'].includes(cmd)) {
+                    // Grammar: <aksi> [angka] ;
+                    let val = parseInt(tokens[1]) || 50; // default 50 if no number
+                    stmtNode.innerHTML += `
+                        <div class='tree-node'><b>ACTION:</b> <span class='t'>${cmd}</span></div>
+                        <div class='tree-node'><b>VALUE:</b> <span class='t'>${val}</span></div>
+                    `;
+                    instructions.push({type: 'aksi', cmd: cmd, val: val, node: stmtNode});
+                } 
+                else {
+                    throw `Lexical Error: Perintah '${cmd}' pada baris ${i+1} tidak dikenali grammar.`;
+                }
+            }
+
+            // TAHAP 2: EKSEKUSI (Jika parsing sukses)
+            treeArea.innerHTML += "<br><b style='color:var(--neon-green)'>[2] Parsing Successful. Executing...</b><br>";
+            treeArea.scrollTop = treeArea.scrollHeight;
+
+            for(let inst of instructions) {
+                // Highlight node yang sedang dieksekusi di Tree
+                inst.node.style.background = "rgba(0,255,136,0.05)";
+                treeArea.appendChild(inst.node);
+                treeArea.scrollTop = treeArea.scrollHeight;
+
+                if(inst.type === 'pilih') {
+                    currentTarget = inst.val;
+                    // Visual feedback aktifasi robot
+                    simBots.biru.active = (currentTarget === 'biru' || currentTarget === 'semua');
+                    simBots.merah.active = (currentTarget === 'merah' || currentTarget === 'semua');
+                    await new Promise(r => setTimeout(r, 300)); // Jeda visual
+                } 
+                else {
+                    // SEMANTIC CHECK: Harus pilih robot dulu
+                    if(!currentTarget) {
+                        inst.node.style.background = "rgba(255,0,85,0.1)";
+                        throw "Runtime Error: Perintah aksi dipanggil sebelum robot dipilih! Gunakan 'pilih'.";
+                    }
+
+                    // Menjalankan pararel jika target 'semua'
+                    let moves = [];
+                    if(currentTarget === 'biru' || currentTarget === 'semua') moves.push(moveSim(simBots.biru, inst.cmd, inst.val));
+                    if(currentTarget === 'merah' || currentTarget === 'semua') moves.push(moveSim(simBots.merah, inst.cmd, inst.val));
+                    await Promise.all(moves);
+                }
+                // Hapus highlight setelah selesai
+                inst.node.style.background = "transparent";
+            }
+            treeArea.innerHTML += "<br><b style='color:var(--neon-green)'>&gt;&gt; PROGRAM FINISHED.</b>";
+
+        } catch (e) {
+            // Tampilkan error di Tree Area (Sesuai Desain Neon)
+            let errDiv = document.createElement('div');
+            errDiv.className = 'error';
+            errDiv.innerHTML = `⚠️ ${e}`;
+            treeArea.appendChild(errDiv);
+            treeArea.scrollTop = treeArea.scrollHeight;
+        }
+    }
+
+    // Mengubah gerakan menjadi Promise untuk await (Mendukung gerak pararel)
+    function moveSim(bot, cmd, dist) {
+        return new Promise(resolve => {
+            if(cmd.includes('belok')) {
+                bot.angle += (cmd === 'belok_kanan' ? 90 : -90);
+                setTimeout(resolve, 300); return;
+            }
+            
+            bot.isWalking = true;
+            let moved = 0; 
+            const rad = bot.angle * Math.PI / 180;
+
+            const timer = setInterval(() => {
+                if(moved >= dist) { 
+                    clearInterval(timer); 
+                    bot.isWalking = false; 
+                    resolve(); 
+                } else {
+                    let step = 2; // Fixed speed untuk kesederhanaan
+                    if(cmd === 'maju') { bot.x += step * Math.cos(rad); bot.y += step * Math.sin(rad); }
+                    if(cmd === 'mundur') { bot.x -= step * Math.cos(rad); bot.y -= step * Math.sin(rad); }
+                    moved += step;
+                }
+            }, 10);
+        });
+    }
+
+    // Handle resize
+    window.addEventListener('resize', () => {
+        if(currentPage === 'sim-page') initSim();
+    });
+
+</script>
+</body>
+</html>
